@@ -1,12 +1,54 @@
 #include <stdio.h>
+#include <string.h>
+
+void get_os_info(void);
 
 int main(void)
 {
   printf("========================================\n");
   printf("\t\tSYSCOPE\t\t\n");
   printf("========================================\n");
-  printf("\nLinux System Information Utility\n");
+  printf("\n   Linux System Information Utility\n");
   printf("\n========================================\n");
 
+  get_os_info();
+
   return 0;
+}
+
+void get_os_info(void)
+{
+  // open file in read mode
+  FILE *fp = fopen("/etc/os-release", "r");
+
+  // check if file could not be opened
+  if (fp == NULL)
+  {
+    printf("Could not open file.\n");
+    return;
+  }
+
+  // read file contents
+  char lines[100];
+
+  int found = 0;
+  while(fgets(lines, sizeof(lines), fp) != NULL)    // read till end of file
+  {
+    if (strncmp(lines, "PRETTY_NAME=", 12) == 0)    // if the line starts with "PRETTY_NAME="
+    {
+      found = 1;
+      char unwanted_characters[] = "\"";
+      int unwanted_index = strcspn(lines+13, unwanted_characters);  // find the index of the unwanted_character
+      lines[13 + unwanted_index] = '\0';            // remove the unwanted character
+      printf("Operating System: %s\n", lines+13);   // print the OS info
+    }
+  }
+
+  if (!found)
+  {
+    printf("OS name not found!\n");
+  }
+
+  // close the file
+  fclose(fp);
 }
