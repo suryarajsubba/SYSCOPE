@@ -3,6 +3,7 @@
 
 void get_os_info(void);
 void get_kernel_info(void);
+void get_hostname(void);
 
 int main(void)
 {
@@ -11,9 +12,10 @@ int main(void)
   printf("========================================\n");
   printf("\n   Linux System Information Utility\n");
   printf("\n========================================\n\n");
-
+  
   get_os_info();
   get_kernel_info();
+  get_hostname();
   
   return 0;
 }
@@ -26,7 +28,7 @@ void get_os_info(void)
   // check if file could not be opened
   if (fp == NULL)
   {
-    printf("Could not open file.\n");
+    printf("Could not open /etc/os-release file.\n");
     return;
   }
 
@@ -59,17 +61,17 @@ void get_kernel_info(void)
 {
   // open file in read mode
   FILE *fp = fopen("/proc/version", "r");
-
+  
   // check if file could not be opened
   if (fp == NULL)
   {
-    printf("Could not open file.\n");
+    printf("Could not open /proc/version file.\n");
     return;
   }
-
+  
   // read file contents
   char lines[100];
-
+  
   int found = 0;
   while(fgets(lines, sizeof(lines), fp) != NULL)    // read till end of the file
   {
@@ -82,10 +84,33 @@ void get_kernel_info(void)
       printf("Kernel: %s\n", lines+14);   // print the kernel release
     }
   }
-
+  
   if (!found)
   {
     printf("Kernel info not found\n");
+  }
+
+  // close the file
+  fclose(fp);
+}
+
+void get_hostname(void)
+{
+  // open file in read mode
+  FILE *fp = fopen("/etc/hostname", "r");
+
+  // check if file could not be opened
+  if (fp == NULL)
+  {
+    printf("Could not open /etc/hostname file.\n");
+    return;
+  }
+
+  // read file contents
+  char lines[100];
+  while(fgets(lines, sizeof(lines), fp) != NULL)
+  {
+    printf("Hostname: %s", lines);
   }
 
   // close the file
