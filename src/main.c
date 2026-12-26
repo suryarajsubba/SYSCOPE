@@ -171,6 +171,9 @@ void get_cpu_info(void)
 
   char target_2[] = "cpu cores";
   int found_2 = 0;
+
+  char target_3[] = "siblings";
+  int found_3 = 0;
   
   while(fgets(lines, sizeof(lines), fp) != NULL)    // read till end of the file
   {
@@ -190,8 +193,16 @@ void get_cpu_info(void)
       printf("\033[32mCPU Cores: \033[0m%s", lines + start_index);
     }
 
-    // if CPU model and cores are found then break the loop
-    if (found_1 && found_2)
+    // if the line starts with "siblings"
+    if (strncmp(lines, target_3, strlen(target_3)) == 0)
+    {
+      found_3 = 1;
+      int start_index = strcspn(lines, ":") + 2;    // returns the index of ":" + 2 i.e. from where the CPU siblings count starts
+      printf("\033[32mLogical Processors: \033[0m%s", lines + start_index);
+    }
+
+    // if CPU model, cores and siblings are found then break the loop
+    if (found_1 && found_2 && found_3)
     {
       break;
     }
@@ -207,6 +218,12 @@ void get_cpu_info(void)
   if (!found_2)
   {
     printf("CPU cores info not found.\n");
+  }
+
+  // if CPU siblings not found
+  if (!found_3)
+  {
+    printf("Logical processors info not found.\n");
   }
 
   // close the file
@@ -229,31 +246,41 @@ void get_memory_info(void)
   char lines[512];
 
   char target_1[] = "MemTotal:";
+  unsigned long ram_total;
   int found_1 = 0;
 
   char target_2[] = "MemAvailable:";
+  unsigned long ram_available;
   int found_2 = 0;
 
   while(fgets(lines, sizeof(lines), fp) != NULL)
   {
+    // RAM Total
     if (strncmp(lines, target_1, strlen(target_1)) == 0)
     {
-      unsigned long value;
-      if (sscanf(lines, "MemTotal: %lu", &value) == 1)
+      if (sscanf(lines, "MemTotal: %lu", &ram_total) == 1)
       {
         found_1 = 1;
-        printf("\033[32mRAM Total: \033[0m%.2f GiB\n", (double)value/(1024*1024));
+        printf("\033[32mRAM Total: \033[0m%.2f GiB\n", (double)ram_total/(1024*1024));
       }
     }
     
+    // RAM Available
     if (strncmp(lines, target_2, strlen(target_2)) == 0)
     {
-      unsigned long value;
-      if (sscanf(lines, "MemAvailable: %lu", &value) == 1)
+      if (sscanf(lines, "MemAvailable: %lu", &ram_available) == 1)
       {
         found_2 = 1;
-        printf("\033[32mRAM Available: \033[0m%.2f GiB\n", (double)value/(1024*1024));
+        printf("\033[32mRAM Available: \033[0m%.2f GiB\n", (double)ram_available/(1024*1024));
       }
+    }
+
+    // RAM Used
+    if (found_1 && found_2)
+    {
+      unsigned long ram_used = ram_total - ram_available;
+      printf("\033[32mRAM Used: \033[0m%.2f GiB\n", (double) ram_used/(1024*1024));
+      break;
     }
   }
 
