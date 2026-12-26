@@ -7,20 +7,22 @@ void get_kernel_info(void);
 void get_hostname(void);
 void get_architecture(void);
 void get_cpu_info(void);
+void get_memory_info(void);
 
 int main(void)
 {
-  printf("========================================\n");
+  printf("\033[32m========================================\n");
   printf("\t\tSYSCOPE\t\t\n");
   printf("========================================\n");
   printf("\n   Linux System Information Utility\n");
-  printf("\n========================================\n\n");
+  printf("\n========================================\n\n\033[0m");
   
   get_os_info();
   get_kernel_info();
   get_hostname();
   get_architecture();
   get_cpu_info();
+  get_memory_info();
   
   return 0;
 }
@@ -148,6 +150,7 @@ void get_architecture(void)
   printf("\033[32mArchitecture: \033[0m%s\n", sys_info.machine);
 }
 
+
 void get_cpu_info(void)
 {
   // open file in read mode
@@ -204,6 +207,64 @@ void get_cpu_info(void)
   if (!found_2)
   {
     printf("CPU cores info not found.\n");
+  }
+
+  // close the file
+  fclose(fp);
+}
+
+void get_memory_info(void)
+{
+  // open file in read mode
+  FILE *fp = fopen("/proc/meminfo", "r");
+
+  // check if file could not be opened
+  if (fp == NULL)
+  {
+    perror("fopen /proc/meminfo");
+    return;
+  }
+
+  // read file contents
+  char lines[512];
+
+  char target_1[] = "MemTotal:";
+  int found_1 = 0;
+
+  char target_2[] = "MemAvailable:";
+  int found_2 = 0;
+
+  while(fgets(lines, sizeof(lines), fp) != NULL)
+  {
+    if (strncmp(lines, target_1, strlen(target_1)) == 0)
+    {
+      unsigned long value;
+      if (sscanf(lines, "MemTotal: %lu", &value) == 1)
+      {
+        found_1 = 1;
+        printf("\033[32mRAM Total: \033[0m%.2f GiB\n", (double)value/(1024*1024));
+      }
+    }
+    
+    if (strncmp(lines, target_2, strlen(target_2)) == 0)
+    {
+      unsigned long value;
+      if (sscanf(lines, "MemAvailable: %lu", &value) == 1)
+      {
+        found_2 = 1;
+        printf("\033[32mRAM Available: \033[0m%.2f GiB\n", (double)value/(1024*1024));
+      }
+    }
+  }
+
+  if (!found_1)
+  {
+    printf("MemTotal not found.\n");
+  }
+
+  if (!found_2)
+  {
+    printf("MemAvailable not found.\n");
   }
 
   // close the file
