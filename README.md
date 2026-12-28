@@ -1,6 +1,6 @@
 # SYSCOPE
 
-**A lightweight Linux system information and monitoring utility written in C.**
+**A lightweight Linux system information utility written in C.**
 
 SYSCOPE is a command-line utility that displays information about your Linux system, including CPU, memory, and disk statistics. It is built to explore Linux internals and understand how C interacts with the operating system.
 
@@ -57,37 +57,7 @@ The program displays a snapshot of your system information and resource usage.
 
 ## Sample Output
 
-```text
-========================================
-                SYSCOPE
-========================================
-
-   Linux System Information Utility
-
-========================================
-
-OS: Linux Mint 22.3
-Kernel: 7.0.0-56-generic
-Hostname: surya-ideapad
-Architecture: x86_64
-
-CPU: Intel(R) Core(TM) i3-10110U CPU @ 2.10GHz
-Logical Processors: 4
-CPU Cores: 2
-CPU Usage: 10.23%
-
-RAM Total: 7.50 GiB
-RAM Available: 2.54 GiB
-RAM Used: 4.96 GiB
-RAM Usage: 66.13%
-
-Disk Total: 78.20 GiB
-Disk Used: 37.78 GiB
-Disk Available: 36.41 GiB
-Disk Usage: 50.93%
-```
-
-*Note: The values shown above are an example. Actual output will vary depending on the system.*
+![SYSCOPE running in the terminal](screenshots/syscope.png)
 
 ## Technologies
 
@@ -100,6 +70,8 @@ Disk Usage: 50.93%
 
 ```text
 SYSCOPE/
+├── screenshots/
+│   └── syscope.png
 ├── src/
 │   └── main.c
 ├── LICENSE
