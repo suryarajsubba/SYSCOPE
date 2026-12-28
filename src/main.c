@@ -17,6 +17,9 @@ struct cpu_stats
   unsigned long user, nice, system, idle, iowait, irq, softirq, steal, guest, guest_nice;
 };
 int read_cpu_stats(struct cpu_stats *stats);
+void get_cpu_usage(void);
+
+void get_disk_info(void);
 
 
 int main(void)
@@ -32,44 +35,11 @@ int main(void)
   get_hostname();
   get_architecture();
   get_cpu_info();
-
-  struct cpu_stats previous;
-  struct cpu_stats current;
-
-  if (!read_cpu_stats(&previous))
-  {
-    return 1;
-  }
-  
-  sleep(1);
-  
-  if (!read_cpu_stats(&current))
-  {
-    return 1;
-  }
-
-  unsigned long previous_total = previous.user + previous.nice + previous.system + previous.idle
-                                +  previous.iowait + previous.irq + previous.softirq + previous.steal;
-                                
-  unsigned long current_total = current.user + current.nice + current.system + current.idle
-                                +  current.iowait + current.irq + current.softirq + current.steal;
-           
-  unsigned long total_delta = current_total - previous_total;
-  unsigned long idle_delta = (current.idle + current.iowait) - (previous.idle + previous.iowait);
-  unsigned long busy_delta = total_delta - idle_delta;
-
-  if (total_delta > 0)
-  {
-    double cpu_usage = (double) busy_delta * 100 / total_delta;
-    printf("\033[32mCPU Usage: \033[0m%.2f%%\n\n", cpu_usage); 
-  }
-  else
-  {
-    fprintf(stderr, "Unable to calculate CPU usage: no CPU time elapsed.\n");
-  }
-
+  get_cpu_usage();  // in percentage
   get_memory_info();
+  get_disk_info();
 
+  printf("\n");
   return 0;
 }
 
@@ -380,3 +350,62 @@ int read_cpu_stats(struct cpu_stats *stats)
   }
 }
 
+
+void get_cpu_usage(void)
+{
+  struct cpu_stats previous;
+  struct cpu_stats current;
+
+  if (!read_cpu_stats(&previous))
+  {
+    return;
+  }
+  
+  sleep(1);
+  
+  if (!read_cpu_stats(&current))
+  {
+    return;
+  }
+
+  unsigned long previous_total = previous.user + previous.nice + previous.system + previous.idle
+                                +  previous.iowait + previous.irq + previous.softirq + previous.steal;
+                                
+  unsigned long current_total = current.user + current.nice + current.system + current.idle
+                                +  current.iowait + current.irq + current.softirq + current.steal;
+           
+  unsigned long total_delta = current_total - previous_total;
+  unsigned long idle_delta = (current.idle + current.iowait) - (previous.idle + previous.iowait);
+  unsigned long busy_delta = total_delta - idle_delta;
+
+  if (total_delta > 0)
+  {
+    double cpu_usage = (double) busy_delta * 100 / total_delta;
+    printf("\033[32mCPU Usage: \033[0m%.2f%%\n\n", cpu_usage); 
+  }
+  else
+  {
+    fprintf(stderr, "Unable to calculate CPU usage: no CPU time elapsed.\n");
+  }
+}
+
+
+void get_disk_info(void)
+{
+  struct statvfs disk;
+  if (statvfs("/", &disk) == -1)
+  {
+    perror("statvfs");
+    return;
+  }
+
+  unsigned long total = disk.f_blocks * disk.f_frsize; 
+  unsigned long available = disk.f_bavail * disk.f_frsize;
+  unsigned long free = disk.f_bfree * disk.f_frsize;
+  unsigned long used = total - free;
+
+  printf("\n\033[32mDisk Total: \033[0m%.2f GiB\n", (double) total/(1024*1024*1024));
+  printf("\033[32mDisk Used: \033[0m%.2f GiB\n", (double) used / (1024*1024*1024));
+  printf("\033[32mDisk Available: \033[0m%.2f GiB\n", (double) available / (1024*1024*1024));
+  printf("\033[32mDisk Usage: \033[0m%.2f%%\n", (double) used * 100 / (used + available));
+}
