@@ -1,6 +1,9 @@
 #include <stdio.h>
 #include <string.h>
 #include <sys/utsname.h>
+#include <unistd.h>
+#include <sys/statvfs.h>
+
 
 void get_os_info(void);
 void get_kernel_info(void);
@@ -8,6 +11,13 @@ void get_hostname(void);
 void get_architecture(void);
 void get_cpu_info(void);
 void get_memory_info(void);
+
+struct cpu_stats
+{
+  unsigned long user, nice, system, idle, iowait, irq, softirq, steal, guest, guest_nice;
+};
+int read_cpu_stats(struct cpu_stats *stats);
+
 
 int main(void)
 {
@@ -22,8 +32,44 @@ int main(void)
   get_hostname();
   get_architecture();
   get_cpu_info();
-  get_memory_info();
+
+  struct cpu_stats previous;
+  struct cpu_stats current;
+
+  if (!read_cpu_stats(&previous))
+  {
+    return 1;
+  }
   
+  sleep(1);
+  
+  if (!read_cpu_stats(&current))
+  {
+    return 1;
+  }
+
+  unsigned long previous_total = previous.user + previous.nice + previous.system + previous.idle
+                                +  previous.iowait + previous.irq + previous.softirq + previous.steal;
+                                
+  unsigned long current_total = current.user + current.nice + current.system + current.idle
+                                +  current.iowait + current.irq + current.softirq + current.steal;
+           
+  unsigned long total_delta = current_total - previous_total;
+  unsigned long idle_delta = (current.idle + current.iowait) - (previous.idle + previous.iowait);
+  unsigned long busy_delta = total_delta - idle_delta;
+
+  if (total_delta > 0)
+  {
+    double cpu_usage = (double) busy_delta * 100 / total_delta;
+    printf("\033[32mCPU Usage: \033[0m%.2f%%\n\n", cpu_usage); 
+  }
+  else
+  {
+    fprintf(stderr, "Unable to calculate CPU usage: no CPU time elapsed.\n");
+  }
+
+  get_memory_info();
+
   return 0;
 }
 
@@ -147,7 +193,7 @@ void get_architecture(void)
   }
   
   // if uname() successful
-  printf("\033[32mArchitecture: \033[0m%s\n", sys_info.machine);
+  printf("\033[32mArchitecture: \033[0m%s\n\n", sys_info.machine);
 }
 
 
@@ -230,6 +276,7 @@ void get_cpu_info(void)
   fclose(fp);
 }
 
+
 void get_memory_info(void)
 {
   // open file in read mode
@@ -275,11 +322,14 @@ void get_memory_info(void)
       }
     }
 
-    // RAM Used
+    // RAM Used and RAM Usage %
     if (found_1 && found_2)
     {
       unsigned long ram_used = ram_total - ram_available;
+      
       printf("\033[32mRAM Used: \033[0m%.2f GiB\n", (double) ram_used/(1024*1024));
+      printf("\033[32mRAM Usage: \033[0m%.2f%%\n", (double) ram_used * 100 / ram_total);
+
       break;
     }
   }
@@ -297,3 +347,36 @@ void get_memory_info(void)
   // close the file
   fclose(fp);
 }
+
+
+int read_cpu_stats(struct cpu_stats *stats)
+{
+  FILE *fp = fopen("/proc/stat", "r");
+
+  if (fp == NULL)
+  {
+    perror("fopen /proc/stat");
+    return 0;
+  }
+
+  char cpu[16];
+
+  // success
+  if (fscanf(fp, "%15s %lu %lu %lu %lu %lu %lu %lu %lu %lu %lu",
+        cpu, &stats->user, &stats->nice, &stats->system, &stats->idle,
+         &stats->iowait, &stats->irq, &stats->softirq, &stats->steal, 
+         &stats->guest, &stats->guest_nice) == 11
+         && strcmp(cpu, "cpu") == 0)
+  {
+    fclose(fp);
+    return 1;
+  }
+  // failure
+  else
+  {
+    fprintf(stderr, "read_cpu_stats failure.\n");
+    fclose(fp);
+    return 0;
+  }
+}
+
